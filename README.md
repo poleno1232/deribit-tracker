@@ -79,7 +79,7 @@ docker compose build
 ```
 
 ### 4. Start All Services
-Поднимите оставшиеся контейнеры (`celery`, `app`, `nginx`):
+Поднимите контейнеры (они поднимутся один за другим согласно `depends_on`):
 
 ```bash
 docker compose up -d
