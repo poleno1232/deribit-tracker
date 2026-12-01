@@ -24,6 +24,11 @@ class TickerResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class TickerPriceResponse(BaseModel):
+    price: float
+
+    model_config = ConfigDict(from_attributes=True)
+
 class PaginatedResponse(BaseModel, Generic[T]):
     items: list[T]
     total: int

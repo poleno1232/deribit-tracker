@@ -10,7 +10,7 @@ from repositories.ticker import TickerRepository
 from validation.config import Config
 
 from api.dependencies import get_ticker_repo
-from api.schemas.schemas import UtcDatetime, PaginatedResponse, TickerResponse
+from api.schemas.schemas import UtcDatetime, PaginatedResponse, TickerResponse, TickerPriceResponse
 
 
 class Api:
@@ -55,6 +55,9 @@ class Api:
                 size: Annotated[int, Query(ge=1, le=500, description="Записей на странице")] = 50,
                 repo: TickerRepository = Depends(get_ticker_repo),
         ):
+            # TODO: Должно быть в отдельном сервисе
+            # Но пока оставим,
+            # т.к по хорошему только один из двух эндпоинтов (/api/tickers и /api/tickers/filtered) должен остаться
             if date_from and date_to and date_from > date_to:
                 raise HTTPException(status_code=422, detail="date_from must be <= date_to")
 
@@ -67,7 +70,7 @@ class Api:
             )
             return PaginatedResponse(items=items, total=total, page=page, size=size)
 
-        @self.router.get("/last", response_model=TickerResponse)
+        @self.router.get("/last", response_model=TickerPriceResponse)
         async def last(
                 ticker: Annotated[str, Query(min_length=1)],
                 repo: TickerRepository = Depends(get_ticker_repo),
@@ -78,3 +81,27 @@ class Api:
                 raise HTTPException(status_code=404)
 
             return ticker
+
+        @self.router.get("/filtered", response_model=PaginatedResponse[TickerPriceResponse])
+        async def tickers_filtered(
+                ticker: Annotated[str, Query(min_length=1)],
+                date_from: Annotated[
+                    UtcDatetime | None, Query(description="Начало периода (ISO 8601 или Unix timestamp)")] = None,
+                date_to: Annotated[
+                    UtcDatetime | None, Query(description="Конец периода (ISO 8601 или Unix timestamp)")] = None,
+                page: Annotated[int, Query(ge=1, description="Номер страницы")] = 1,
+                size: Annotated[int, Query(ge=1, le=500, description="Записей на странице")] = 50,
+                repo: TickerRepository = Depends(get_ticker_repo),
+        ):
+            # TODO: Должно быть в отдельном сервисе
+            if date_from and date_to and date_from > date_to:
+                raise HTTPException(status_code=422, detail="date_from must be <= date_to")
+
+            items, total = await repo.get_tickers(
+                name=ticker,
+                date_from=date_from,
+                date_to=date_to,
+                page=page,
+                size=size,
+            )
+            return PaginatedResponse(items=items, total=total, page=page, size=size)
