@@ -53,21 +53,41 @@ cp docker/.env.example docker/.env
 Откройте созданные файлы и при необходимости обновите пароли и параметры подключения. Для работы внутри Docker-сети убедитесь, что в `App/.env` указаны имена сервисов из `docker-compose.yaml` и асинхронный драйвер `asyncpg`:
 
 ```env
-# PostgreSQL
-DATABASE_HOST=postgresql
+COMPOSE_PROJECT_NAME=cryptochecker
+
+POSTGRESQL_USERNAME=user
+POSTGRESQL_PASSWORD=pass
+POSTGRESQL_POSTGRES_PASSWORD=pass
+POSTGRESQL_DATABASE=db
+POSTGRESQL_PORT=5432
+
+RABBITMQ_ADMIN=admin
+RABBITMQ_ADMIN_PASSWORD=admin
+RABBITMQ_USER=user
+RABBITMQ_PASSWORD=pass
+RABBITMQ_VHOST=python_host
+RABBITMQ_PORT=15672
+
+NGINX_PORT=8081
+```
+
+```env
+DATABASE_USER=user
+DATABASE_PASSWORD=pass
+DATABASE_NAME=db
 DATABASE_PORT=5432
-DATABASE_USER=postgres
-DATABASE_PASSWORD=your_password
-DATABASE_DATABASE=deribit_db
+DATABASE_HOST=postgresql
 DATABASE_DRIVER=postgresql
 DATABASE_PACKAGE=asyncpg
 
-# RabbitMQ
+RABBITMQ_USER=
+RABBITMQ_PASSWORD=
+RABBITMQ_VHOST=python_host
 RABBITMQ_HOST=rabbit
 RABBITMQ_PORT=5672
-RABBITMQ_USER=guest
-RABBITMQ_PASSWORD=guest
-RABBITMQ_VHOST=/
+
+API_HOST=0.0.0.0
+API_PORT=8042
 ```
 
 ### 3. Build Docker Images
