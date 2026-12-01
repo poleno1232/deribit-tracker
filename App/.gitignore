@@ -1,0 +1,6 @@
+.env
+
+# Celery Beat
+celerybeat-schedule*
+celerybeat_schedule*
+celerybeat.pid
