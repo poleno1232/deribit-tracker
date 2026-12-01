@@ -1,10 +1,9 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete, insert, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from models.ticker import Ticker
+from sqlalchemy import delete, insert, select, func
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class TickerRepository:
@@ -25,27 +24,34 @@ class TickerRepository:
         )
         return await self.session.scalar(stmt)
 
-    async def get_history(
+    async def get_tickers(
         self,
         name: str,
         date_from: datetime,
         date_to: datetime,
-        limit: int = 500,
-    ) -> list[Ticker]:
+        page: int = 1,
+        size: int = 50,
+    ) -> tuple[list[Ticker], int]:
+        filters = [Ticker.name == name]
+
+        if date_from is not None:
+            filters.append(Ticker.timestamp >= date_from)
+        if date_to is not None:
+            filters.append(Ticker.timestamp <= date_to)
+
+        count_stmt = select(func.count()).select_from(Ticker).where(*filters)
+        total = await self.session.scalar(count_stmt) or 0
+
+        if total == 0:
+            return [], 0
+
+        offset = (page - 1) * size
         stmt = (
             select(Ticker)
-            .where(
-                Ticker.name == name,
-                Ticker.timestamp >= date_from,
-                Ticker.timestamp <= date_to,
-            )
+            .where(*filters)
             .order_by(Ticker.timestamp.desc())
-            .limit(limit)
+            .offset(offset)
+            .limit(size)
         )
         result = await self.session.scalars(stmt)
-        return list(result.all())
-
-    async def delete_older_than(self, cutoff: datetime) -> int:
-        stmt = delete(Ticker).where(Ticker.timestamp < cutoff)
-        result = await self.session.execute(stmt)
-        return result.rowcount or 0
+        return list(result.all()), total

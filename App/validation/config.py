@@ -25,6 +25,9 @@ class Config(BaseSettings):
     database_driver: str
     database_package: str
 
+    api_host: str
+    api_port: int
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

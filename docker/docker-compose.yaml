@@ -1,4 +1,20 @@
 services:
+  app:
+    build:
+      dockerfile: ./python/Dockerfile
+    command: "python /application/main.py api"
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8042/docs')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - ../App:/application
+
   celery:
     build:
       dockerfile: ./python/Dockerfile
@@ -8,6 +24,19 @@ services:
         condition: service_completed_successfully
     volumes:
       - ../App:/application
+
+  webserver:
+    image: nginx:1.17.9-alpine
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    ports:
+      - "${NGINX_PORT}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      options:
+        max-size: "50m"
 
   rabbit:
     image: rabbitmq:3.10.7-management
